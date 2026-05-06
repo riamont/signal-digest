@@ -1,0 +1,19 @@
+# X (Twitter) handles to track. One per line. Lines starting with # are comments.
+# Mix of game dev, AI/3D, Unity HDRP, atmospheric horror voices.
+
+# Game dev / engines
+unity
+80Level
+gamedevdotnet
+gamefromscratch
+
+# AI / 3D / generative
+huggingface
+ComfyUI
+ostrisai
+runwayml
+
+# Atmospheric / horror art
+quixeltools
+KitBash3D
+ronengo

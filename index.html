@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal — Game Dev Digest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf7;
+    --bg-2: #ffffff;
+    --tile: #ffffff;
+    --tile-hover: #fdfdfb;
+    --border: #e8e6e0;
+    --border-2: #d4d1c8;
+    --text: #0a0a0a;
+    --text-2: #5a5854;
+    --text-3: #8a8780;
+    --text-4: #b8b5ad;
+
+    --c-unity: #000000;
+    --c-unreal: #0e1128;
+    --c-github: #24292f;
+    --c-huggingface: #ff9d00;
+    --c-x: #000000;
+    --c-humble: #cc2929;
+    --c-80lv: #ff3b3b;
+    --c-polygon: #ff8200;
+    --c-rps: #d63031;
+    --c-gamedev: #4a90e2;
+    --c-gfs: #2d8659;
+    --c-gibiz: #6b46c1;
+
+    --blue: #0070f3;
+    --blue-soft: #e6f0ff;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+    --emerald: #059669;
+    --emerald-soft: #d1fae5;
+    --violet: #7c3aed;
+    --violet-soft: #ede9fe;
+
+    --sans: 'Geist', system-ui, sans-serif;
+    --mono: 'Geist Mono', ui-monospace, monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    letter-spacing: -0.005em;
+  }
+
+  body {
+    background-image:
+      radial-gradient(circle at 0% 0%, rgba(0, 112, 243, 0.04), transparent 40%),
+      radial-gradient(circle at 100% 0%, rgba(245, 166, 35, 0.04), transparent 35%);
+    background-attachment: fixed;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(250, 250, 247, 0.85);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+
+  .brand-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, var(--text) 0%, #2a2a2a 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--bg-2);
+    font-weight: 800;
+    font-size: 13px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  }
+
+  .brand-version { font-family: var(--mono); font-size: 11px; color: var(--text-3); font-weight: 400; margin-left: 2px; }
+
+  .tab-nav { display: flex; gap: 4px; margin-left: 32px; flex: 1; }
+
+  .tab {
+    background: transparent;
+    border: none;
+    padding: 7px 14px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.12s;
+    letter-spacing: -0.005em;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .tab:hover { color: var(--text); background: var(--bg-2); }
+  .tab.active { color: var(--text); background: var(--bg-2); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06); }
+
+  .tab-count { font-family: var(--mono); font-size: 11px; color: var(--text-3); background: var(--bg); padding: 1px 6px; border-radius: 100px; font-weight: 500; }
+  .tab.active .tab-count { background: var(--blue); color: white; }
+
+  .topbar-meta { display: flex; align-items: center; gap: 16px; font-family: var(--mono); font-size: 12px; color: var(--text-3); }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    background: var(--emerald-soft);
+    border: 1px solid rgba(5, 150, 105, 0.2);
+    border-radius: 100px;
+    font-size: 11px;
+    color: var(--emerald);
+    font-weight: 500;
+  }
+
+  .status-pill.degraded { background: var(--amber-soft); border-color: rgba(217, 119, 6, 0.2); color: var(--amber); }
+  .status-pill.degraded .status-dot { background: var(--amber); box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15); }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--emerald);
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .head { margin-bottom: 32px; }
+
+  .head-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-3);
+    letter-spacing: 0.04em;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+  }
+
+  .head-eyebrow .day-dot { width: 6px; height: 6px; background: var(--blue); border-radius: 50%; }
+
+  .head-title {
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    max-width: 820px;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+
+  .head-title em {
+    font-style: normal;
+    background: linear-gradient(120deg, var(--blue) 0%, var(--violet) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .head-sub { font-size: 16px; color: var(--text-2); max-width: 640px; }
+
+  .stat-row { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+
+  .stat-card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 140px;
+  }
+
+  .stat-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 16px;
+  }
+
+  .stat-icon.freebie { background: var(--rose-soft); }
+  .stat-icon.high { background: var(--amber-soft); }
+  .stat-icon.ai { background: var(--violet-soft); }
+  .stat-icon.new { background: var(--blue-soft); }
+
+  .stat-value { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); line-height: 1; }
+  .stat-label { font-family: var(--mono); font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 3px; }
+
+  .filter-bar { display: flex; gap: 6px; margin: 32px 0 0; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+  .filter-bar::-webkit-scrollbar { display: none; }
+
+  .pill {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 13px;
+    color: var(--text-2);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.12s;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    letter-spacing: -0.005em;
+    min-height: 36px;
+  }
+
+  .pill:hover { color: var(--text); border-color: var(--text-3); }
+  .pill.active { background: var(--text); color: var(--bg-2); border-color: var(--text); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
+  .pill .num { font-family: var(--mono); font-size: 11px; opacity: 0.55; font-weight: 400; }
+  .pill.active .num { opacity: 0.7; }
+
+  .filter-divider { width: 1px; background: var(--border); margin: 4px 4px; flex-shrink: 0; }
+
+  .section { margin-bottom: 48px; }
+
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px; }
+  .section-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.025em; color: var(--text); }
+  .section-head .count { font-family: var(--mono); font-size: 12px; color: var(--text-3); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+
+  .tile {
+    background: var(--tile);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .tile:hover {
+    border-color: var(--border-2);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+
+  .tile.featured { grid-column: span 2; }
+  @media (max-width: 720px) { .tile.featured { grid-column: span 1; } }
+
+  .tile-thumb {
+    height: 140px;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tile.featured .tile-thumb { height: 200px; }
+
+  .tile-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .source-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-radius: 100px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    max-width: calc(100% - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .source-icon { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+
+  .thumb-impact {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 100px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    backdrop-filter: blur(10px);
+  }
+
+  .thumb-impact.high { background: rgba(217, 119, 6, 0.95); color: white; box-shadow: 0 2px 6px rgba(217, 119, 6, 0.3); }
+  .thumb-impact.med { background: rgba(255, 255, 255, 0.95); color: var(--blue); border: 1px solid rgba(0, 112, 243, 0.2); }
+  .thumb-impact .ic { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  .freebie-ribbon {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    background: var(--rose);
+    color: white;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border-radius: 100px;
+    text-transform: uppercase;
+    box-shadow: 0 2px 8px rgba(225, 29, 72, 0.3);
+  }
+
+  /* Fallback gradient thumbs (cycle when no og:image) */
+  .thumb-fb-0 { background: linear-gradient(135deg, #1a3a4a 0%, #0a2030 50%, #1a3a4a 100%); }
+  .thumb-fb-1 { background: radial-gradient(ellipse at 50% 40%, #ff9d4a, transparent 60%), linear-gradient(135deg, #1a0a2e 0%, #2e1a4e 100%); }
+  .thumb-fb-2 { background: linear-gradient(180deg, #2c5f3f 0%, #1a3a26 40%, #0a1a14 100%); }
+  .thumb-fb-3 { background: linear-gradient(135deg, #0d1117 0%, #161b22 100%); }
+  .thumb-fb-4 { background: radial-gradient(ellipse at top right, #ffaa00, #ff6b00 70%); }
+  .thumb-fb-5 { background: radial-gradient(ellipse at 40% 60%, #2d4a2d 0%, #1a2e1a 60%, #0a1a0a 100%); }
+  .thumb-fb-6 { background: linear-gradient(135deg, #2e0a5a 0%, #5a0a8e 50%, #2e0a5a 100%); }
+  .thumb-fb-7 { background: radial-gradient(ellipse at center, #1a3a6e 0%, #0a1a3e 70%); }
+  .thumb-fb-8 { background: linear-gradient(180deg, #4a6a7e 0%, #2e4a5e 50%, #1a2e3e 100%); }
+  .thumb-fb-9 { background: linear-gradient(135deg, #4a1a1a 0%, #2e0a0a 100%); }
+
+  .tile-body { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; }
+
+  .tile-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+  .tile-meta .dot { color: var(--text-4); }
+
+  .tile-title { font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -0.015em; margin-bottom: 8px; color: var(--text); }
+  .tile.featured .tile-title { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 10px; }
+
+  .tile-summary {
+    font-size: 13px;
+    color: var(--text-2);
+    line-height: 1.55;
+    margin-bottom: 14px;
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .tile.featured .tile-summary { font-size: 14px; -webkit-line-clamp: 3; }
+
+  .tile-tags { display: flex; gap: 5px; margin-bottom: 14px; flex-wrap: wrap; }
+
+  .tag { font-family: var(--mono); font-size: 10px; color: var(--text-2); padding: 2px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 100px; font-weight: 500; }
+
+  .tag.unity { background: #fff; border-color: #d4d1c8; color: #000; }
+  .tag.hdrp { background: var(--blue-soft); border-color: rgba(0, 112, 243, 0.2); color: var(--blue); }
+  .tag.ai { background: var(--violet-soft); border-color: rgba(124, 58, 237, 0.2); color: var(--violet); }
+  .tag.freebie { background: var(--rose-soft); border-color: rgba(225, 29, 72, 0.2); color: var(--rose); }
+  .tag.github { background: #f4f4f4; border-color: #d4d4d4; color: #24292f; }
+
+  .tile-actions { display: flex; gap: 6px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); }
+
+  .act {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 10px;
+    color: var(--text-2);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.12s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    letter-spacing: -0.005em;
+    min-height: 44px;
+    text-decoration: none;
+  }
+
+  .act:hover { color: var(--text); background: var(--bg); border-color: var(--text-3); }
+  .act.primary { background: var(--text); color: var(--bg-2); border-color: var(--text); }
+  .act.primary:hover { background: #2a2a2a; border-color: #2a2a2a; color: var(--bg-2); }
+  .act.active { color: var(--blue); background: var(--blue-soft); border-color: rgba(0, 112, 243, 0.25); }
+  .act svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  .empty { text-align: center; padding: 64px 24px; color: var(--text-3); font-family: var(--mono); font-size: 13px; }
+  .empty strong { display: block; font-family: var(--sans); font-size: 16px; color: var(--text-2); margin-bottom: 8px; font-weight: 600; }
+
+  .bookmarks-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 28px; flex-wrap: wrap; }
+
+  .bookmarks-head-left h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 8px; }
+  .bookmarks-head-left p { color: var(--text-2); max-width: 560px; }
+
+  .copy-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  .copy-btn {
+    background: var(--text);
+    color: var(--bg-2);
+    border: none;
+    border-radius: 9px;
+    padding: 11px 16px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+    letter-spacing: -0.005em;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+
+  .copy-btn:hover { background: #2a2a2a; }
+  .copy-btn.secondary { background: var(--bg-2); color: var(--text); border: 1px solid var(--border-2); }
+  .copy-btn.secondary:hover { border-color: var(--text-3); }
+
+  .format-toggle {
+    display: flex;
+    gap: 4px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+    margin-bottom: 16px;
+    width: fit-content;
+    flex-wrap: wrap;
+  }
+
+  .format-btn {
+    background: transparent;
+    border: none;
+    padding: 8px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-2);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.12s;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    min-height: 36px;
+  }
+
+  .format-btn:hover { color: var(--text); }
+  .format-btn.active { background: var(--text); color: var(--bg-2); }
+
+  .preview-wrap { background: var(--bg-2); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 32px; }
+
+  .preview-bar { background: var(--bg); padding: 10px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+  .preview-bar-left { display: flex; align-items: center; gap: 8px; }
+  .preview-bar .traffic { display: flex; gap: 5px; }
+  .preview-bar .traffic span { width: 10px; height: 10px; border-radius: 50%; }
+  .preview-bar .traffic span:nth-child(1) { background: #ff5f57; }
+  .preview-bar .traffic span:nth-child(2) { background: #febc2e; }
+  .preview-bar .traffic span:nth-child(3) { background: #28c940; }
+
+  .preview-content {
+    padding: 24px 28px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+
+  .bookmark-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .bookmark-row { background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; transition: all 0.15s; }
+  .bookmark-row:hover { border-color: var(--border-2); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04); }
+
+  .bookmark-thumb { width: 48px; height: 48px; border-radius: 8px; flex-shrink: 0; overflow: hidden; position: relative; }
+  .bookmark-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+  .bookmark-info { flex: 1; min-width: 0; }
+  .bookmark-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 3px; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bookmark-meta { font-family: var(--mono); font-size: 11px; color: var(--text-3); display: flex; align-items: center; gap: 8px; }
+
+  .bookmark-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .bm-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 10px;
+    color: var(--text-2);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.12s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    text-decoration: none;
+  }
+
+  .bm-btn:hover { color: var(--text); border-color: var(--text-3); }
+  .bm-btn.danger:hover { color: var(--rose); border-color: var(--rose); background: var(--rose-soft); }
+  .bm-btn svg { width: 12px; height: 12px; }
+
+  .footer {
+    margin-top: 64px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-3);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer a { color: var(--text-2); text-decoration: none; }
+  .footer a:hover { color: var(--text); }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--text);
+    color: var(--bg-2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+    transform: translateX(120%);
+    transition: transform 0.3s ease;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100% - 32px);
+  }
+
+  .toast.show { transform: translateX(0); }
+
+  .toast-dot { width: 7px; height: 7px; background: var(--emerald); border-radius: 50%; box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.3); }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+  @media (max-width: 768px) {
+    .tab-nav { margin-left: 16px; }
+    .tab { padding: 7px 10px; font-size: 12px; }
+    .topbar-meta { display: none; }
+  }
+
+  @media (max-width: 640px) {
+    main, .topbar-inner { padding-left: 16px; padding-right: 16px; }
+    .head-title { font-size: 28px; }
+    .bookmarks-head-left h1 { font-size: 24px; }
+    .bookmarks-head { flex-direction: column; }
+    .copy-actions { width: 100%; }
+    .copy-btn { flex: 1; justify-content: center; }
+    .stat-card { flex: 1; min-width: calc(50% - 6px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-icon">S</div>
+      Signal <span class="brand-version">v0.1</span>
+    </div>
+    <nav class="tab-nav">
+      <button class="tab active" data-view="feed">Today <span class="tab-count" id="tab-count-feed">0</span></button>
+      <button class="tab" data-view="bookmarks">Bookmarks <span class="tab-count" id="tab-count-bookmarks">0</span></button>
+    </nav>
+    <div class="topbar-meta">
+      <span class="status-pill" id="source-health-pill" title="">
+        <span class="status-dot"></span>
+        <span id="source-health-text">— sources</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <div class="view active" id="view-feed">
+
+    <header class="head">
+      <div class="head-eyebrow">
+        <span class="day-dot"></span>
+        <span id="head-eyebrow-text">—</span>
+      </div>
+      <h1 class="head-title" id="head-title">Loading…</h1>
+      <p class="head-sub" id="head-sub"></p>
+
+      <div class="stat-row" id="stat-row"></div>
+
+      <div class="filter-bar" id="filter-bar"></div>
+    </header>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Today's signal</h2>
+        <span class="count" id="grid-count">0 items</span>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <footer class="footer">
+      <div>Generated <span id="footer-generated">—</span> · <a href="https://github.com/riamont/signal-digest" target="_blank" rel="noopener">riamont/signal-digest</a></div>
+      <div></div>
+    </footer>
+
+  </div>
+
+  <div class="view" id="view-bookmarks">
+
+    <header class="bookmarks-head">
+      <div class="bookmarks-head-left">
+        <h1>Bookmarks</h1>
+        <p id="bookmarks-sub">Saved items, ready to copy. Pick a format, paste anywhere — chat, email, doc.</p>
+      </div>
+      <div class="copy-actions">
+        <button class="copy-btn secondary" id="clearAll">Clear all</button>
+        <button class="copy-btn" id="copyAll">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy all
+        </button>
+      </div>
+    </header>
+
+    <div class="format-toggle">
+      <button class="format-btn active" data-fmt="chat">Chat</button>
+      <button class="format-btn" data-fmt="markdown">Markdown</button>
+      <button class="format-btn" data-fmt="links">Links only</button>
+      <button class="format-btn" data-fmt="prompt">As prompt</button>
+    </div>
+
+    <div class="preview-wrap">
+      <div class="preview-bar">
+        <div class="preview-bar-left">
+          <div class="traffic"><span></span><span></span><span></span></div>
+          <span style="margin-left: 8px" id="preview-fmt-label">preview · chat format</span>
+        </div>
+        <span id="charCount">0 chars</span>
+      </div>
+      <pre class="preview-content" id="previewContent"></pre>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>Saved items</h2>
+        <span class="count" id="bookmark-count">0 items</span>
+      </div>
+      <div class="bookmark-list" id="bookmark-list"></div>
+    </div>
+
+  </div>
+
+</main>
+
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toast-text">Saved</span>
+</div>
+
+<script id="signal-data" type="application/json">[{"id":"decff3a3653d7686","url":"https://gamefromscratch.com/may-2026-gamedev-assets-giveaways/","title":"May 2026 GameDev Assets Giveaways","summary":"GameFromScratch.com May 2026 GameDev Assets Giveaways It’s time for the Epic Games bi-monthly asset giveaway on the Fab marketplace, with 3 free assets from May 5th – May 19th. Once “purchased” the assets are yours free to keep forever. This giveaway contains 3 Unreal Engine asse","source":"GameFromScratch","source_color_var":"--c-gfs","ts":1778008660,"extra_meta":null,"tags":["freebie","assets"],"project":"Game Dev","impact":"high","age_label":"1d ago","freebie_label":null,"thumb":"thumbs/decff3a3653d7686.jpg","fb":0},{"id":"d14ee38f1f7c89c6","url":"https://80.lv/articles/unity-dev-open-sources-production-ready-ui-toolkit-design-system/","title":"Unity Dev Open-Sources Production-Ready UI Toolkit Design System","summary":"Tokens, components, icons, mobile support, and a runtime helper, all in a dark theme, all keyboard and touch-friendly, and all controlled from one stylesheet.","source":"80 Level","source_color_var":"--c-80lv","ts":1778502600,"extra_meta":null,"tags":["engines"],"project":"Bigwood","impact":"med","age_label":"just now","freebie_label":null,"thumb":"thumbs/d14ee38f1f7c89c6.jpg","fb":1},{"id":"06b57b03bd1776eb","url":"https://www.polygon.com/angel-down-fiction-pulitzer-importance/","title":"Angel Down's Pulitzer win confirms something horror fans already knew","summary":"Daniel Kraus' novel Angel Down won the Pulitzer Prize for Fiction, the first win for a horror novel since Cormac McCarthy’s The Road in 2007.","source":"Polygon","source_color_var":"--c-polygon","ts":1778106851,"extra_meta":null,"tags":["horror"],"project":"Bigwood","impact":"med","age_label":"just now","freebie_label":null,"thumb":"thumbs/06b57b03bd1776eb.png","fb":2},{"id":"f134227d9be8cbb0","url":"https://www.gamesindustry.biz/griffin-gaming-partners-launches-100m-indie-dev-fund-led-by-hooded-horse-ceo-tim-bender","title":"Griffin Gaming Partners launches $100m indie dev fund, led by Hooded Horse CEO Tim Bender","summary":"Venture capital firm Griffin Gaming Partners has launched a new $100 million fund to support indie games. Read more","source":"GamesIndustry.biz","source_color_var":"--c-gibiz","ts":1778101200,"extra_meta":null,"tags":[],"project":"Game Dev","impact":"med","age_label":"just now","freebie_label":null,"thumb":"thumbs/f134227d9be8cbb0.jpg","fb":3},{"id":"364bb194b671c128","url":"https://gamefromscratch.com/unity-ai-beta-launched/","title":"Unity AI Beta Launched","summary":"GameFromScratch.com Unity AI Beta Launched Unity AI beta has just been launched and is available for all Unity version 6+. This is a completely different version than the tire fire that was Unity Muse. This new iteration of Unity AI brings agentic control of Unity, MCP control, U","source":"GameFromScratch","source_color_var":"--c-gfs","ts":1778099904,"extra_meta":null,"tags":["engines","ai","llm"],"project":"Bigwood","impact":"med","age_label":"just now","freebie_label":null,"thumb":"thumbs/364bb194b671c128.jpeg","fb":4},{"id":"9ae2c32cc3418411","url":"https://www.humblebundle.com/store/promo/software/","title":"Software","summary":"Humble software bundle — pay-what-you-want tiers.","source":"Humble Bundle","source_color_var":"--c-humble","ts":1778099343,"extra_meta":"bundle","tags":["freebie"],"project":"Game Dev","impact":"med","age_label":"just now","freebie_label":"Bundle","thumb":"thumbs/9ae2c32cc3418411.png","fb":5},{"id":"984f112e7faafa04","url":"https://80.lv/articles/instamat-instalod-get-native-linux-support/","title":"InstaMAT & InstaLOD Get Native Linux Support","summary":"These builds offer \"broad feature parity\" with Windows and macOS versions and are also available to users on the free Pioneer license.","source":"80 Level","source_color_var":"--c-80lv","ts":1778096760,"extra_meta":null,"tags":["freebie"],"project":"Game Dev","impact":"med","age_label":"43m ago","freebie_label":null,"thumb":"thumbs/984f112e7faafa04.jpg","fb":6},{"id":"81c702991255ea8e","url":"https://80.lv/articles/building-a-procedural-destruction-pipeline-with-houdini-and-unreal-engine-5/","title":"Building a Procedural Destruction Pipeline with Houdini and Unreal Engine 5","summary":"Lea Seiler and Vishwaas Khare spoke with us about the workflow behind the Procedural Chaos Destruction Framework, explaining how they used Houdini to create a scalable and performant fracture logic, and discussing how they integrated various Unreal Engine systems.","source":"80 Level","source_color_var":"--c-80lv","ts":1778091420,"extra_meta":null,"tags":["engines","tutorial"],"project":"Game Dev","impact":"med","age_label":"2h ago","freebie_label":null,"thumb":"thumbs/81c702991255ea8e.jpg","fb":7},{"id":"9d0e5d40841d7a14","url":"https://80.lv/articles/decorate-your-scenes-with-this-refreshing-stylized-grass-shader-for-unity/","title":"Decorate Your Scenes with This Refreshing Stylized Grass Shader for Unity","summary":"Staggart Creations' tool is perfect for URP, now in Unity 6, too.","source":"80 Level","source_color_var":"--c-80lv","ts":1778087100,"extra_meta":null,"tags":["engines","horror"],"project":"Bigwood","impact":"med","age_label":"3h ago","freebie_label":null,"thumb":"thumbs/9d0e5d40841d7a14.jpg","fb":8},{"id":"dd68b8c20ade89f1","url":"https://80.lv/articles/artist-shows-wip-unity-vertex-painter-tool-with-a-retro-style-scene/","title":"Artist Shows WIP Unity Vertex Painter Tool with a Retro-Style Scene","summary":"Sully shared updates on the tool.","source":"80 Level","source_color_var":"--c-80lv","ts":1778078880,"extra_meta":null,"tags":["engines"],"project":"Bigwood","impact":"med","age_label":"5h ago","freebie_label":null,"thumb":"thumbs/dd68b8c20ade89f1.jpg","fb":9},{"id":"a9cfae09a5e1e79d","url":"https://www.rockpapershotgun.com/phasmophobias-latest-update-is-live-now-taking-the-horror-out-of-the-character-models-and-leaving-it-in-the-ghosts","title":"Phasmophobia's latest update is live now, taking the horror out of the character models and leaving it in the ghosts","summary":"As of today, you'll find it a bit nicer to look at your friends in Phasmophobia . That's thanks to the introduction of the multiplayer horror's character update, which makes some welcome changes to its character models, alongside a healthy suite of other changes, fixes and tweaks","source":"Rock Paper Shotgun","source_color_var":"--c-rps","ts":1778018260,"extra_meta":null,"tags":["horror"],"project":"Bigwood","impact":"med","age_label":"22h ago","freebie_label":null,"thumb":"thumbs/a9cfae09a5e1e79d.jpg","fb":0},{"id":"b521146eabce368e","url":"https://www.gamedeveloper.com/business/meet-the-indie-studios-funding-other-indie-studios","title":"Meet the indie studios funding other indie studios","summary":"These teams are using their success to fund more indie games.","source":"Game Developer","source_color_var":"--c-gamedev","ts":1777932907,"extra_meta":null,"tags":[],"project":"Game Dev","impact":"med","age_label":"1d ago","freebie_label":null,"thumb":"thumbs/b521146eabce368e.jpg","fb":1},{"id":"882a33400678f24b","url":"https://80.lv/articles/former-gta-developer-obbe-vermeij-releases-his-nature-sandbox-game/","title":"Former GTA Developer Obbe Vermeij Releases His Nature Sandbox Game","summary":"Make your tribe survive in Plentiful.","source":"80 Level","source_color_var":"--c-80lv","ts":1778515200,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/882a33400678f24b.jpg","fb":2},{"id":"6fe514ab97193576","url":"https://www.gamesindustry.biz/ea-closes-fy26-with-record-performance-thanks-to-battlefield-6-and-apex-legends","title":"EA closes FY26 with \"record\" performance thanks to Battlefield 6 and Apex Legends","summary":"Electronic Arts has announced the preliminary results of its fourth fiscal quarter – and the financial results for the full year – reporting a \"record\" performance underpinned by a successful Battlefield 6 launch, and live services portfolio growth. Net income was down 20.9% acro","source":"GamesIndustry.biz","source_color_var":"--c-gibiz","ts":1778117048,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/6fe514ab97193576.jpg","fb":3},{"id":"08c10eedccbd3d4b","url":"https://huggingface.co/blog/ServiceNow-AI/correctness-before-corrections","title":"vLLM V0 to V1: Correctness Before Corrections in RL","summary":"","source":"Hugging Face","source_color_var":"--c-huggingface","ts":1778112415,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/08c10eedccbd3d4b.png","fb":4},{"id":"134eab1ba47c6c45","url":"https://www.polygon.com/ubisoft-ruse-rts-pc-game-steam-release/","title":"Ubisoft RTS RUSE is back on Steam, thanks to the original dev","summary":"RUSE, the 2010 World War II strategy game with bluffing mechanics, is back online and on Steam, thanks to a major re-release.","source":"Polygon","source_color_var":"--c-polygon","ts":1778109503,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/134eab1ba47c6c45.jpg","fb":5},{"id":"8e630c35bc73a150","url":"https://www.polygon.com/mtg-secret-lair-goblin-storm-leaks-confirmed/","title":"The Secret Lair Goblin Storm deck is real, and it's packing a ton of value","summary":"Here's what to expect from Goblin Storm, the new Secret Lair Commander precon","source":"Polygon","source_color_var":"--c-polygon","ts":1778108419,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/8e630c35bc73a150.jpg","fb":6},{"id":"618ab2d1bf57958a","url":"https://www.polygon.com/valve-steam-controller-price-glitch-sales-tax-buy/","title":"A Valve glitch made Steam Controllers cheaper for early adopters","summary":"Steam fans are all making fun of a user who alerted Valve to a beneficial tax glitch that made its new controller a little less expensive.","source":"Polygon","source_color_var":"--c-polygon","ts":1778108120,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/618ab2d1bf57958a.jpeg","fb":7},{"id":"22e0de21c55b0b95","url":"https://www.polygon.com/mtg-final-fantasy-job-select-fft-magic-the-gathering-interview/","title":"Magic's Final Fantasy crossover almost had a busted version of one mechanic","summary":"Two Magic: The Gathering designers revealed some secrets behind the game's biggest set ever.","source":"Polygon","source_color_var":"--c-polygon","ts":1778106619,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/22e0de21c55b0b95.jpeg","fb":8},{"id":"0c59b154a40ec0e2","url":"https://www.polygon.com/brandon-sanderson-unbroken-kickstarter/","title":"A book with a new Brandon Sanderson story raises $1 million on Kickstarter","summary":"Unbroken: New Tales by Masters of Fantasy also includes work from Matt Dinniman, R.A. Salvatore, and Lev Grossman.","source":"Polygon","source_color_var":"--c-polygon","ts":1778105727,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/0c59b154a40ec0e2.jpg","fb":9},{"id":"73c4b72a444cb951","url":"https://www.polygon.com/far-far-west-all-canyon-grave-locations-map/","title":"All Far Far West Canyon grave locations","summary":"All 10 grave locations on the Canyon map in Far Far West, including an annotated map with each location and a description of where to find them.","source":"Polygon","source_color_var":"--c-polygon","ts":1778105190,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/73c4b72a444cb951.jpg","fb":0},{"id":"a45cc8d38cdb8917","url":"https://www.polygon.com/dave-filoni-darth-vader-maul/","title":"Dave Filoni is wrong to view Darth Vader as separate from Anakin Skywalker","summary":"Star Wars fans have argued about whether Anakin and Darth Vader are the same person for years. Now Dave Filoni has weighed in on the topic.","source":"Polygon","source_color_var":"--c-polygon","ts":1778104819,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/a45cc8d38cdb8917.jpg","fb":1},{"id":"c925c7eb3bec787f","url":"https://80.lv/articles/veteran-bioware-developers-are-behind-star-wars-fate-of-the-old-republic/","title":"Veteran BioWare Developers Are Behind Star Wars: Fate Of The Old Republic","summary":"A lot of Arcanaut Studios ' core team previously worked on KOTOR and Mass Effect.","source":"80 Level","source_color_var":"--c-80lv","ts":1778103180,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/c925c7eb3bec787f.jpg","fb":2},{"id":"6719b5657d65483b","url":"https://www.rockpapershotgun.com/assassins-creed-is-being-adapted-for-theatre-by-a-former-cirque-du-soleil-director-offering-two-hours-of-parkour-across-several-eras","title":"Assassin's Creed is being adapted for theatre by a former Cirque du Soleil director, offering two hours of parkour across several eras","summary":"Assassin's Creed has left the scruffy underworld of Gaming behind and crept into the gilt-swigging realm of Theatre. Ubisoft have partnered with a former Cirque du Soleil and Olympics ceremony director to create Heredis: Echoes of the Past - a two hour stage production defined by","source":"Rock Paper Shotgun","source_color_var":"--c-rps","ts":1778103166,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/6719b5657d65483b.jpg","fb":3},{"id":"98e121e4e6884d4b","url":"https://www.rockpapershotgun.com/make-actual-songs-with-singing-garden-gnomes-in-offbeat-a-jobbing-composer-sim-that-doubles-as-an-audio-production-tool","title":"Make actual songs with singing garden gnomes in Offbeat, a jobbing composer sim that doubles as an audio production tool","summary":"I've never properly attempted a musical career, despite owning multiple guitars and an amp stack that takes up too much room. Maybe I'll finally get my big break thanks to Offbeat, a song composition sim that also outputs the tunes you make as WAV files, doing the job of basic au","source":"Rock Paper Shotgun","source_color_var":"--c-rps","ts":1778101686,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/98e121e4e6884d4b.jpg","fb":4},{"id":"d5f552eda49530ef","url":"https://www.polygon.com/gamestop-5k-pokemon-neutronium-power-packs-afford-ebay/","title":"GameStop is selling $5,000 Pokémon packs after baffling $56 billion eBay bid","summary":"GameStop needs to raise $56 billion in order to afford its proposed acquisition, and the road there involves Pokémon gambling","source":"Polygon","source_color_var":"--c-polygon","ts":1778101358,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/d5f552eda49530ef.jpg","fb":5},{"id":"bc228b17ecadd32d","url":"https://www.polygon.com/mortal-kombat-2-review/","title":"Mortal Kombat 2 review: A desperate apology to angry fans who hated the last movie","summary":"Mortal Kombat 2 is also a full-throated apology for the 2021 movie, in response to fan criticism over Cole Young and the lack of tournament fighting","source":"Polygon","source_color_var":"--c-polygon","ts":1778101219,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/bc228b17ecadd32d.jpg","fb":6},{"id":"275189d377ec9fb0","url":"https://www.gamesindustry.biz/rebellion-has-its-fingers-in-all-the-pies","title":"Rebellion has its fingers in all the pies","summary":"Did you know that Rebellion owns a costume and prop company? Read more","source":"GamesIndustry.biz","source_color_var":"--c-gibiz","ts":1778100267,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/275189d377ec9fb0.png","fb":7},{"id":"483c900e05370fdb","url":"https://www.rockpapershotgun.com/eve-online-will-be-used-to-help-train-google-deepminds-ai-tech-as-company-take-a-minority-stake-in-the-former-ccp-games","title":"EVE Online will be used to help train Google DeepMind's AI tech, as company take a minority stake in the former CCP Games","summary":"Spreadsheety and space piratey MMO Eve Online will help train Google DeepMind's AI models, after the tech giant took a minority stake in its creator. This partnership's come as developer CCP Games have gone independent after former owners Pearl Abyss sold the studio back to the o","source":"Rock Paper Shotgun","source_color_var":"--c-rps","ts":1778099776,"extra_meta":null,"tags":["ai"],"project":null,"impact":"none","age_label":"just now","freebie_label":null,"thumb":"thumbs/483c900e05370fdb.jpg","fb":8},{"id":"fe92fc2409ac5502","url":"https://www.gamedeveloper.com/business/ea-boasts-record-year-thanks-to-battlefield-6-and-ea-sports-fc","title":"EA boasts record year thanks to Battlefield 6 and EA Sports FC","summary":"EA is touting net bookings of $8 billion in FY26, a nine percent rise year-over-year.","source":"Game Developer","source_color_var":"--c-gamedev","ts":1778094645,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"1h ago","freebie_label":null,"thumb":"thumbs/fe92fc2409ac5502.jpg","fb":9},{"id":"e73e3d163347599d","url":"https://www.gamedeveloper.com/business/former-lucasarts-ubisoft-veteran-clint-hocking-founds-new-studio","title":"Former LucasArts, Ubisoft veteran Clint Hocking founds new studio","summary":"Build Machine Games wants to make 'socially relevant games that challenge players' perspectives.'","source":"Game Developer","source_color_var":"--c-gamedev","ts":1778093441,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"1h ago","freebie_label":null,"thumb":"thumbs/e73e3d163347599d.png","fb":0},{"id":"234fe39a63db629d","url":"https://www.gamedeveloper.com/business/eve-online-studio-ccp-games-turns-independent-and-rebrands-as-fenris-creations","title":"EVE Online studio CCP Games turns independent and rebrands as Fenris Creations","summary":"Google DeepMind has also taken a minority stake in the Icelandic studio and will produce an offline version of EVE Online.","source":"Game Developer","source_color_var":"--c-gamedev","ts":1778093359,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"1h ago","freebie_label":null,"thumb":"thumbs/234fe39a63db629d.png","fb":1},{"id":"3219d16aef2549ce","url":"https://www.rockpapershotgun.com/valve-release-the-steam-controllers-cad-files-so-you-can-channel-your-inner-archie-from-balamory-and-design-mods-or-accessories-for-it","title":"Valve release the Steam Controller's CAD files, so you can channel your inner Archie from Balamory and design mods or accessories for it","summary":"The Steam Controller's now out in the wild, and it's so nice, we've written some impressions of it twice . If just having the thing in your hands (assuming you grabbed one in time ) isn't enough for you, you'll probably be glad to know that Valve have shared the CAD files for it,","source":"Rock Paper Shotgun","source_color_var":"--c-rps","ts":1778091967,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"2h ago","freebie_label":null,"thumb":"thumbs/3219d16aef2549ce.jpg","fb":2},{"id":"3c7a9b02d83e8d5b","url":"https://80.lv/articles/sony-animator-shows-endearing-references-for-an-opening-scene-in-goat/","title":"Sony Animator Shows Endearing References for an Opening Scene in GOAT","summary":"Saul Latorre Sebastian, Lead Animator at Sony Pictures Imageworks, filmed the reference footage with his mom.","source":"80 Level","source_color_var":"--c-80lv","ts":1778086980,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"3h ago","freebie_label":null,"thumb":"thumbs/3c7a9b02d83e8d5b.jpg","fb":3},{"id":"9d64b4fa0240c2e8","url":"https://www.rockpapershotgun.com/thief-dishonored-and-philip-marlowe-combine-in-noirmancer-a-stealth-sim-that-lets-you-wipe-minds-with-a-snap-of-your-fingers","title":"Thief, Dishonored and Philip Marlowe combine in Noirmancer, a stealth sim that lets you wipe minds with a snap of your fingers","summary":"Oh heck, colleagues, we got one: a promising videogame. Noirmancer is a first-person single-player stealth sim, heavily inspired by the original Thief, in which you are a hard-boiled sleuth with supernatural abilities. Think Humphrey Bogart, if Humphrey Bogart were a Dishonored c","source":"Rock Paper Shotgun","source_color_var":"--c-rps","ts":1778086800,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"3h ago","freebie_label":null,"thumb":"thumbs/9d64b4fa0240c2e8.png","fb":4},{"id":"28cfbf33d3484e7c","url":"https://www.gamedeveloper.com/business/union-president-says-saudi-buyout-of-ea-should-trigger-virtually-every-alarm-bell-","title":"CWA Canada president says Saudi buyout of EA should trigger 'virtually every alarm bell'","summary":"Carmel Smyth has called on the Canadian government to scrutinize the take-private in the interest of national security.","source":"Game Developer","source_color_var":"--c-gamedev","ts":1778086798,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"3h ago","freebie_label":null,"thumb":"thumbs/28cfbf33d3484e7c.png","fb":5},{"id":"650fce187c82b46d","url":"https://www.rockpapershotgun.com/xbox-boss-bumps-some-of-her-microsoft-coreai-buddies-up-into-leadership-jobs-but-hey-at-least-theyre-stopping-some-of-their-copilot-gubbins","title":"Xbox boss bumps some of her Microsoft CoreAI buddies up into leadership jobs, but hey, at least they're stopping some of their Copilot gubbins","summary":"Lo, the great and powerful leader of the Ecksbocks kingdom hath issued another decree, as she continues to make changes following her succession to the throne once held by Phil Spencer . Some of my former Microsoft CoreAI teammates will join my leadership council, Xbox boss Asha ","source":"Rock Paper Shotgun","source_color_var":"--c-rps","ts":1778085189,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"3h ago","freebie_label":null,"thumb":"thumbs/650fce187c82b46d.jpg","fb":6},{"id":"baad057accddb722","url":"https://80.lv/articles/this-hand-drawn-dungeon-crawler-expands-with-new-content/","title":"This Hand-Drawn Dungeon Crawler Expands with New Content","summary":"Talesworth Game Studio has added new spells, locations, and more to its upcoming title, The Secret of Weepstone.","source":"80 Level","source_color_var":"--c-80lv","ts":1778081460,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"4h ago","freebie_label":null,"thumb":"thumbs/baad057accddb722.jpg","fb":7},{"id":"c7904d0d00d69ad4","url":"https://80.lv/articles/cool-arcane-inspired-hand-painted-trash-bin-created-in-3d/","title":"Cool Arcane-Inspired Hand-Painted Trash Bin Created in 3D","summary":"See how Aysu Hoşcan made it in a fun time-lapse.","source":"80 Level","source_color_var":"--c-80lv","ts":1778081100,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"5h ago","freebie_label":null,"thumb":"thumbs/c7904d0d00d69ad4.jpg","fb":8},{"id":"e3cb449280b75619","url":"https://www.gamesindustry.biz/gamescom-latam-attendance-up-by-175-in-2026","title":"Gamescom Latam attendance up by 17.5% in 2026","summary":"The third edition of Gamescom Latam drew 154,000 visitors, up 17.5% on 2025. Last year the show attracted 130,000 attendees , up 30% on the first edition of the event in 2024. Read more","source":"GamesIndustry.biz","source_color_var":"--c-gibiz","ts":1778080746,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"5h ago","freebie_label":null,"thumb":"thumbs/e3cb449280b75619.jpeg","fb":9},{"id":"25580bdc208db583","url":"https://www.gamesindustry.biz/xbox-announces-leadership-changes-as-it-stops-development-of-gaming-copilot-for-console","title":"Xbox announces leadership changes as it stops development of Gaming Copilot for console","summary":"Xbox CEO Asha Sharma has announced major leadership changes as it ends development of Gaming Copilot for consoles and begins phasing out the feature on mobile. Read more","source":"GamesIndustry.biz","source_color_var":"--c-gibiz","ts":1778080431,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"5h ago","freebie_label":null,"thumb":"thumbs/25580bdc208db583.jpg","fb":0},{"id":"3b3f68b8e8d9f523","url":"https://www.gamedeveloper.com/business/xbox-appoints-new-leaders-and-ditches-copilot-ai","title":"Xbox appoints new internal leaders and ditches Copilot AI","summary":"Xbox CEO Asha Sharma said Copilot does not 'align' with where the division is heading.","source":"Game Developer","source_color_var":"--c-gamedev","ts":1778079666,"extra_meta":null,"tags":["ai"],"project":null,"impact":"none","age_label":"5h ago","freebie_label":null,"thumb":"thumbs/3b3f68b8e8d9f523.png","fb":1},{"id":"1dad15eca3d45a61","url":"https://www.rockpapershotgun.com/11-years-after-vanishing-from-steam-sneaky-ww2-strategy-gem-ruse-gets-a-surprise-definitive-edition-with-deck-support-and-all-the-dlc","title":"11 years after vanishing from Steam, sneaky WW2 strategy gem R.U.S.E. gets a surprise Definitive Edition with Deck support and all the DLC","summary":"Ancient World War 2 real-time strategy game R.U.S.E. has returned to Steam after over a decade's absence. Original developers Eugen Systems have acquired the rights from Ubisoft and put forth a Definitive Edition with Steam Deck support, which includes all the updates and DLC. If","source":"Rock Paper Shotgun","source_color_var":"--c-rps","ts":1778079600,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"5h ago","freebie_label":null,"thumb":"thumbs/1dad15eca3d45a61.png","fb":2},{"id":"d281bcedc7f24653","url":"https://www.rockpapershotgun.com/mindseye-studio-build-a-rocket-boy-reportedly-lay-off-around-two-thirds-of-250-remaining-staff-following-release-of-sabotage-mission","title":"IWGB union \"have no reason to believe fresh redundancies are taking place\" at MindsEye studio Build a Rocket Boy, following latest layoff report","summary":"Update: Responding to RPS' request for comment to the IWGB union on the layoff report, IWGB member and ex-Build A Rocket Boy employee Kirby Lipardo provided the following statement: \"Rumours, chaos and job losses might be synonymous with Build A Rocket Boy, but we have no reason ","source":"Rock Paper Shotgun","source_color_var":"--c-rps","ts":1778077239,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"6h ago","freebie_label":null,"thumb":"thumbs/d281bcedc7f24653.jpg","fb":3},{"id":"85939c48ef1be72b","url":"https://www.gamesindustry.biz/build-a-rocket-boy-reportedly-hit-with-more-layoffs","title":"Build a Rocket Boy reportedly hit with more layoffs","summary":"An undisclosed number of employees have reportedly been laid off from MindsEye developer Build a Rocket Boy. Read more","source":"GamesIndustry.biz","source_color_var":"--c-gibiz","ts":1778070347,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"8h ago","freebie_label":null,"thumb":"thumbs/85939c48ef1be72b.webp","fb":4},{"id":"351d00366b56e172","url":"https://huggingface.co/blog/open-asr-leaderboard-private-data","title":"Adding Benchmaxxer Repellant to the Open ASR Leaderboard","summary":"","source":"Hugging Face","source_color_var":"--c-huggingface","ts":1778043600,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"15h ago","freebie_label":null,"thumb":"thumbs/351d00366b56e172.png","fb":5},{"id":"698a119385c0d520","url":"https://www.rockpapershotgun.com/horizon-hunters-gathering-lines-up-a-second-playtest-for-this-month-with-better-onboarding-and-tougher-challenges","title":"Horizon Hunters Gathering lines up a second playtest for this month with better onboarding and tougher challenges","summary":"Horizon Hunters Gathering continues to be a game with a name that has quite odd mouthfeel (I want to say it like Horizon Hunters: Gathering when it should be like Horizon: Hunters Gathering (Guerilla Games this is my request to start using colons in the Horizon series, please and","source":"Rock Paper Shotgun","source_color_var":"--c-rps","ts":1778036087,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"17h ago","freebie_label":null,"thumb":"thumbs/698a119385c0d520.jpg","fb":6},{"id":"b2cf20208849e6c2","url":"https://www.rockpapershotgun.com/dead-as-disco-is-out-in-early-access-to-fill-the-hi-fi-rush-and-weirdly-batman-arkham-series-shaped-hole-in-your-heart","title":"Dead as Disco is out in early access to fill the Hi-Fi Rush and, weirdly, Batman: Arkham series shaped hole in your heart","summary":"At this point in time, even if Tango Gameworks were ultimately saved , there's no telling when we might get a new Hi-Fi Rush game. I'd like it to be soon! That thing is the definition of a perfect 7/10 (I will not be reading any commentary on this oxymoronic statement). Alas, I s","source":"Rock Paper Shotgun","source_color_var":"--c-rps","ts":1778031128,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"18h ago","freebie_label":null,"thumb":"thumbs/b2cf20208849e6c2.jpg","fb":7},{"id":"aafe68be8ba9b855","url":"https://www.gamesindustry.biz/ign-entertainment-releases-internal-data-as-public-report-developed-by-kantar-and-uc-berkeley","title":"IGN Entertainment releases internal data as public report, developed by Kantar and UC Berkeley","summary":"IGN Entertainment (IGNE), the parent organization of GamesIndustry.biz , has released a new report developed in association with Kantar and UC Berkeley analysing entertainment consumption. The data, based on detailed polling of thousands of highly-committed content consumers in t","source":"GamesIndustry.biz","source_color_var":"--c-gibiz","ts":1778025206,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"20h ago","freebie_label":null,"thumb":"thumbs/aafe68be8ba9b855.png","fb":8},{"id":"65228dddc05f2a60","url":"https://www.rockpapershotgun.com/steam-controller-ran-out-faster-than-we-anticipated-valve-say-surprising-no-one-promising-to-get-more-stock-in","title":"\"Steam Controller ran out faster than we anticipated\" Valve say, surprising no one, promising to get more stock in","summary":"The Steam Controller is officially out now, having been released unto the world by the enigmatic Valve yesterday for all of us to have a go at purchasing. And have that go many has, as a day on it's already completely sold out. Not sold out as in \"do you still have one in the bac","source":"Rock Paper Shotgun","source_color_var":"--c-rps","ts":1778025067,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"20h ago","freebie_label":null,"thumb":"thumbs/65228dddc05f2a60.jpg","fb":9},{"id":"7b7fe398b4dcaac5","url":"https://www.gamedeveloper.com/business/valve-to-restock-steam-controller-after-it-sells-out-in-a-day","title":"Valve to restock Steam Controller after it sells out in a day","summary":"The company says the controller 'ran out faster than we anticipated.'","source":"Game Developer","source_color_var":"--c-gamedev","ts":1778016963,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"22h ago","freebie_label":null,"thumb":"thumbs/7b7fe398b4dcaac5.png","fb":0},{"id":"258055854fb12277","url":"https://www.gamesindustry.biz/its-a-totally-crazy-market-the-seismic-impact-of-the-ai-boom-on-video-game-hardware","title":"\"It's a totally crazy market\" – The seismic impact of the AI boom on video game hardware","summary":"Generative AI has had a seismic impact on the price and availability of computer hardware. Major chip producers like Samsung, Hynix, and Micron have focused on furnishing the rapidly rising number of AI data centres around the world, and as a result, components for consumer hardw","source":"GamesIndustry.biz","source_color_var":"--c-gibiz","ts":1778014340,"extra_meta":null,"tags":["ai"],"project":null,"impact":"none","age_label":"23h ago","freebie_label":null,"thumb":"thumbs/258055854fb12277.jpg","fb":1},{"id":"b52249204bc8f606","url":"https://www.gamedeveloper.com/production/new-remedy-ceo-wants-to-protect-modest-budgets-and-break-into-asia","title":"New Remedy CEO wants to preserve small budgets and break into Asia","summary":"With Control Resonant, Remedy boss Jean-Charles Gaudechon said the studio has done well to 'build a triple-A game on a relatively small budget.'","source":"Game Developer","source_color_var":"--c-gamedev","ts":1778011455,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"1d ago","freebie_label":null,"thumb":"thumbs/b52249204bc8f606.png","fb":2},{"id":"8b4897899a97b11b","url":"https://www.gamedeveloper.com/business/metacore-planning-restructuring-that-could-affect-up-to-160-roles","title":"Metacore restructuring to the tune of 'up to 160' redundancies","summary":"Brawl Stars studio and major shareholder Supercell to acquire the company.","source":"Game Developer","source_color_var":"--c-gamedev","ts":1778011430,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"1d ago","freebie_label":null,"thumb":"thumbs/8b4897899a97b11b.jpg","fb":3},{"id":"da6ac37b27b3df38","url":"https://www.gamesindustry.biz/pearl-abyss-sells-ccp-back-to-its-ceo-for-less-than-half-what-it-paid-plus-20-million-in-crypto","title":"Pearl Abyss sells CCP back to its CEO for less than half what it paid, plus $20 million in crypto","summary":"Pearl Abyss, the Korean developer of hit MMO Crimson Desert , has sold Eve Online developer CCP Games back to its CEO Hilmar Veigar Pétursson for $100 million in cash and $20 million in \"token acquisition rights\", eight years after buying it for $225 million in cash plus $200 mil","source":"GamesIndustry.biz","source_color_var":"--c-gibiz","ts":1778009706,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"1d ago","freebie_label":null,"thumb":"thumbs/da6ac37b27b3df38.webp","fb":4},{"id":"99cceadba555f18d","url":"https://www.gamedeveloper.com/business/kinforge-dev-seeker-entertainment-is-furloughing-staff","title":"Kinforge dev Seeker Entertainment is furloughing staff","summary":"The studio is exploring fundraising opportunities while encouraging staff to be 'aggressive' with their job hunts.","source":"Game Developer","source_color_var":"--c-gamedev","ts":1778007461,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"1d ago","freebie_label":null,"thumb":"thumbs/99cceadba555f18d.png","fb":5},{"id":"d81c3dbd1cd0f58a","url":"https://www.gamesindustry.biz/wizards-of-the-coast-and-hasbro-miss-deadline-to-voluntarily-recognise-workers-union","title":"Wizards of the Coast and Hasbro miss deadline to voluntarily recognise workers' union","summary":"Wizards of the Coast and Hasbro have missed the deadline to voluntarily recognise a union formed by Magic: The Gathering Arena developers . Read more","source":"GamesIndustry.biz","source_color_var":"--c-gibiz","ts":1778006961,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"1d ago","freebie_label":null,"thumb":"thumbs/d81c3dbd1cd0f58a.png","fb":6},{"id":"ab22f36de17aa0fe","url":"https://www.gamesindustry.biz/epic-and-disney-launch-largest-ip-toolset-to-date-allowing-devs-to-create-star-wars-games-in-fortnite","title":"Epic and Disney launch largest IP toolset to date, allowing creators to build Star Wars games in Fortnite","summary":"Epic Games and Disney have launched creation tools that allow fans to develop their own Star Wars games within Fortnite. Read more","source":"GamesIndustry.biz","source_color_var":"--c-gibiz","ts":1778004591,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"1d ago","freebie_label":null,"thumb":"thumbs/ab22f36de17aa0fe.png","fb":7},{"id":"3e0deb75e5c861df","url":"https://www.gamedeveloper.com/business/gamestop-tables-55-5-billion-takeover-bid-for-ebay","title":"GameStop tables $55.5 billion takeover bid for eBay","summary":"The U.S. video game retailer said the deal will require $20 billion in debt financing.","source":"Game Developer","source_color_var":"--c-gamedev","ts":1778000896,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"1d ago","freebie_label":null,"thumb":"thumbs/3e0deb75e5c861df.png","fb":8},{"id":"cc5826461c6af702","url":"https://www.gamedeveloper.com/business/wizards-of-the-coast-declines-to-voluntarily-recognize-game-worker-union","title":"Wizards of the Coast declines to voluntarily recognize game worker union","summary":"'When we spoke up about our desire to unionize, they responded only to the press.'","source":"Game Developer","source_color_var":"--c-gamedev","ts":1777995915,"extra_meta":null,"tags":[],"project":null,"impact":"none","age_label":"1d ago","freebie_label":null,"thumb":"thumbs/cc5826461c6af702.png","fb":9}]</script>
+<script id="signal-stats" type="application/json">{"total":60,"high_impact":1,"freebies":3,"ai_tools":4,"source_health":{"ok":10,"total":10,"failed":[]}}</script>
+
+<script>
+(function() {
+  'use strict';
+
+  const TILES = JSON.parse(document.getElementById('signal-data').textContent);
+  const STATS = JSON.parse(document.getElementById('signal-stats').textContent);
+  const GENERATED_AT_PRETTY = "Wed May 06 · 16:29";
+  const HEADLINE = "1 high-impact pick, 3 freebies <em>worth a skim</em>.";
+  const SUBTITLE = "60 new items. Top picks below — skim the rest in 2 minutes.";
+  const SOURCE_HEALTH = STATS.source_health || { ok: 0, total: 0, failed: [] };
+
+  const STORAGE_KEY = 'signal-bookmarks-v1';
+
+  function loadBookmarks() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const p = JSON.parse(raw);
+      return Array.isArray(p) ? p : [];
+    } catch (e) { return []; }
+  }
+
+  function saveBookmarks(list) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
+  function isBookmarked(id) { return loadBookmarks().some(b => b.id === id); }
+
+  function toggleBookmark(tile) {
+    const list = loadBookmarks();
+    const idx = list.findIndex(b => b.id === tile.id);
+    if (idx >= 0) { list.splice(idx, 1); saveBookmarks(list); return false; }
+    list.unshift({
+      id: tile.id, title: tile.title, summary: tile.summary, url: tile.url,
+      source: tile.source, saved_at: Date.now(),
+      thumb: tile.thumb || null, fb: tile.fb || 0,
+    });
+    saveBookmarks(list);
+    return true;
+  }
+
+  const toastEl = document.getElementById('toast');
+  const toastText = document.getElementById('toast-text');
+  let toastTimer;
+  function showToast(msg) {
+    toastText.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function escapeHtml(s) {
+    if (s == null) return '';
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function renderHeader() {
+    document.getElementById('head-eyebrow-text').textContent = GENERATED_AT_PRETTY;
+    document.getElementById('head-title').innerHTML = HEADLINE || `${TILES.length} items in the last window.`;
+    document.getElementById('head-sub').textContent = SUBTITLE || `${TILES.length} items collected. Skim the high-impact picks below.`;
+    document.getElementById('footer-generated').textContent = GENERATED_AT_PRETTY;
+    document.getElementById('tab-count-feed').textContent = TILES.length;
+
+    const pill = document.getElementById('source-health-pill');
+    const txt = document.getElementById('source-health-text');
+    txt.textContent = `${SOURCE_HEALTH.ok} / ${SOURCE_HEALTH.total} sources`;
+    if (SOURCE_HEALTH.failed && SOURCE_HEALTH.failed.length) {
+      pill.classList.add('degraded');
+      pill.title = 'Failed: ' + SOURCE_HEALTH.failed.join(', ');
+    }
+  }
+
+  function renderStats() {
+    const cards = [
+      { cls: 'high', icon: '⚡', value: STATS.high_impact || 0, label: 'High impact' },
+      { cls: 'freebie', icon: '🎁', value: STATS.freebies || 0, label: 'Freebies' },
+      { cls: 'ai', icon: '✦', value: STATS.ai_tools || 0, label: 'AI / Tools' },
+      { cls: 'new', icon: '+', value: STATS.total || TILES.length, label: 'New today' },
+    ];
+    document.getElementById('stat-row').innerHTML = cards.map(c => `
+      <div class="stat-card">
+        <div class="stat-icon ${c.cls}">${c.icon}</div>
+        <div>
+          <div class="stat-value">${c.value}</div>
+          <div class="stat-label">${c.label}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  const FILTER_DEFS = [
+    { key: 'all', label: 'All', test: () => true },
+    { key: 'freebie', label: 'Freebies', test: t => t.tags && t.tags.includes('freebie') },
+    { key: 'ai', label: 'AI', test: t => t.tags && (t.tags.includes('ai') || t.tags.includes('llm')) },
+    { key: 'github', label: 'GitHub', test: t => t.tags && t.tags.includes('github') },
+    { key: 'engines', label: 'Engines', test: t => t.tags && t.tags.includes('engines') },
+    { key: 'x', label: 'X', test: t => t.tags && t.tags.includes('x') },
+  ];
+  const PROJECT_FILTERS = [
+    { key: 'p:Bigwood', label: 'Bigwood', test: t => t.project === 'Bigwood' },
+    { key: 'p:Game Dev', label: 'Game Dev', test: t => t.project === 'Game Dev' },
+  ];
+
+  let activeFilter = 'all';
+
+  function renderFilters() {
+    const bar = document.getElementById('filter-bar');
+    const counts = {};
+    FILTER_DEFS.concat(PROJECT_FILTERS).forEach(f => { counts[f.key] = TILES.filter(f.test).length; });
+
+    const html = [];
+    FILTER_DEFS.forEach(f => {
+      if (counts[f.key] === 0 && f.key !== 'all') return;
+      html.push(`<button class="pill ${f.key === activeFilter ? 'active' : ''}" data-filter="${f.key}">${f.label} <span class="num">${counts[f.key]}</span></button>`);
+    });
+    if (PROJECT_FILTERS.some(f => counts[f.key] > 0)) {
+      html.push('<div class="filter-divider"></div>');
+      PROJECT_FILTERS.forEach(f => {
+        if (counts[f.key] === 0) return;
+        html.push(`<button class="pill ${f.key === activeFilter ? 'active' : ''}" data-filter="${f.key}">${f.label} <span class="num">${counts[f.key]}</span></button>`);
+      });
+    }
+    bar.innerHTML = html.join('');
+
+    bar.querySelectorAll('.pill').forEach(p => {
+      p.addEventListener('click', () => {
+        activeFilter = p.dataset.filter;
+        renderFilters();
+        renderGrid();
+      });
+    });
+  }
+
+  function tileThumb(t) {
+    if (t.thumb) return `<img src="${escapeHtml(t.thumb)}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+    return '';
+  }
+
+  function tileSourceBadge(t) {
+    const colorVar = t.source_color_var || '--text-3';
+    return `<div class="source-badge"><div class="source-icon" style="background: var(${colorVar});"></div>${escapeHtml(t.source)}</div>`;
+  }
+
+  function tileImpact(t) {
+    if (!t.project || t.impact === 'none') return '';
+    const cls = t.impact === 'high' ? 'high' : 'med';
+    const label = t.impact === 'high' ? `${t.project} · high` : t.project;
+    return `<div class="thumb-impact ${cls}"><div class="ic"></div>${escapeHtml(label)}</div>`;
+  }
+
+  function tileFreebie(t) {
+    if (!t.tags || !t.tags.includes('freebie')) return '';
+    return `<div class="freebie-ribbon">${escapeHtml(t.freebie_label || 'Free')}</div>`;
+  }
+
+  function tileTagsHtml(t) {
+    if (!t.tags || !t.tags.length) return '';
+    const filtered = t.tags.filter(x => x !== 'x');
+    return `<div class="tile-tags">${filtered.slice(0, 4).map(tag => {
+      const cls = ['unity', 'hdrp', 'ai', 'freebie', 'github'].includes(tag) ? tag : '';
+      return `<span class="tag ${cls}">${escapeHtml(tag)}</span>`;
+    }).join('')}</div>`;
+  }
+
+  function tileMeta(t) {
+    const parts = [];
+    if (t.age_label) parts.push(escapeHtml(t.age_label));
+    if (t.extra_meta) parts.push(escapeHtml(t.extra_meta));
+    if (parts.length === 0) return '';
+    return `<div class="tile-meta">${parts.map((p, i) => i === 0 ? `<span>${p}</span>` : `<span class="dot">·</span><span>${p}</span>`).join('')}</div>`;
+  }
+
+  function bookmarkSvg(filled) {
+    return filled
+      ? '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+  }
+
+  function tileHtml(t, featured) {
+    const fbCls = `thumb-fb-${(t.fb || 0) % 10}`;
+    const bm = isBookmarked(t.id);
+    return `
+      <article class="tile${featured ? ' featured' : ''}" data-id="${escapeHtml(t.id)}">
+        <div class="tile-thumb ${fbCls}">
+          ${tileThumb(t)}
+          ${tileSourceBadge(t)}
+          ${tileImpact(t)}
+          ${tileFreebie(t)}
+        </div>
+        <div class="tile-body">
+          ${tileMeta(t)}
+          <h3 class="tile-title">${escapeHtml(t.title)}</h3>
+          <p class="tile-summary">${escapeHtml(t.summary || '')}</p>
+          ${tileTagsHtml(t)}
+          <div class="tile-actions">
+            <a class="act primary" href="${escapeHtml(t.url)}" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              Open link
+            </a>
+            <button class="act bm-toggle ${bm ? 'active' : ''}">${bookmarkSvg(bm)}${bm ? 'Saved' : 'Bookmark'}</button>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('grid');
+    const def = FILTER_DEFS.concat(PROJECT_FILTERS).find(f => f.key === activeFilter) || FILTER_DEFS[0];
+    const items = TILES.filter(def.test);
+    document.getElementById('grid-count').textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
+
+    if (items.length === 0) {
+      grid.innerHTML = `<div class="empty"><strong>Nothing matches this filter</strong>Try clicking "All" or run again with <code>--lookback 48</code>.</div>`;
+      return;
+    }
+
+    grid.innerHTML = items.map((t, i) => tileHtml(t, i === 0 && activeFilter === 'all' && items.length > 2)).join('');
+
+    grid.querySelectorAll('.bm-toggle').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const tileId = btn.closest('.tile').dataset.id;
+        const tile = TILES.find(x => x.id === tileId);
+        if (!tile) return;
+        const nowOn = toggleBookmark(tile);
+        btn.classList.toggle('active', nowOn);
+        btn.innerHTML = bookmarkSvg(nowOn) + (nowOn ? 'Saved' : 'Bookmark');
+        showToast(nowOn ? 'Bookmarked' : 'Removed bookmark');
+        updateBookmarkCount();
+      });
+    });
+  }
+
+  function updateBookmarkCount() {
+    document.getElementById('tab-count-bookmarks').textContent = loadBookmarks().length;
+  }
+
+  function setView(view) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+    if (view === 'bookmarks') renderBookmarksView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => setView(tab.dataset.view)));
+
+  let activeFmt = 'chat';
+
+  function fmtDate(ts) {
+    return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function buildFormat(fmt, items) {
+    const n = items.length;
+    if (n === 0) return 'No bookmarks yet. Save some items from the Today tab.';
+    if (fmt === 'links') return items.map(b => b.url).join('\n');
+    if (fmt === 'markdown') {
+      const date = fmtDate(Date.now());
+      const body = items.map((b, i) => `### ${i + 1}. [${b.title}](${b.url})\n**Source:** ${b.source}\n${b.summary || ''}`).join('\n\n');
+      return `## Game Dev Bookmarks — ${date}\n\n${body}`;
+    }
+    if (fmt === 'prompt') {
+      const body = items.map((b, i) => `${i + 1}. ${b.title} (${b.source})\n   ${b.url}\n   ${b.summary || ''}`).join('\n\n');
+      return `I'm working on Bigwood, a Unity HDRP horror game. I bookmarked these ${n} items from my game dev digest. Please research them deeper and tell me:\n\n1. How they're directly relevant to Bigwood's needs\n2. Whether they overlap or address different problems\n3. What concrete next step I should take with each\n\nItems:\n\n${body}`;
+    }
+    const body = items.map((b, i) => `${i + 1}. ${b.title}\n   Source: ${b.source}\n   Why: ${b.summary || ''}\n   → ${b.url}`).join('\n\n');
+    return `Here are ${n} game dev item${n === 1 ? '' : 's'} I saved from Signal today:\n\n${body}`;
+  }
+
+  function renderBookmarksView() {
+    const items = loadBookmarks();
+    document.getElementById('bookmark-count').textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
+    document.getElementById('bookmarks-sub').textContent = items.length
+      ? `${items.length} saved item${items.length === 1 ? '' : 's'}, ready to copy. Pick a format, paste anywhere — chat, email, doc.`
+      : 'Nothing saved yet. Bookmark items from the Today tab to start a list.';
+
+    const list = document.getElementById('bookmark-list');
+    list.innerHTML = items.length === 0
+      ? `<div class="empty"><strong>No bookmarks yet</strong>Tap "Bookmark" on any tile to save it here.</div>`
+      : items.map(b => {
+        const fbCls = `thumb-fb-${(b.fb || 0) % 10}`;
+        const thumbInner = b.thumb ? `<img src="${escapeHtml(b.thumb)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '';
+        return `
+          <div class="bookmark-row" data-id="${escapeHtml(b.id)}">
+            <div class="bookmark-thumb ${fbCls}">${thumbInner}</div>
+            <div class="bookmark-info">
+              <div class="bookmark-title">${escapeHtml(b.title)}</div>
+              <div class="bookmark-meta">
+                <span>${escapeHtml(b.source)}</span>
+                <span>·</span>
+                <span>${fmtDate(b.saved_at)}</span>
+              </div>
+            </div>
+            <div class="bookmark-actions">
+              <a class="bm-btn" href="${escapeHtml(b.url)}" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                Open
+              </a>
+              <button class="bm-btn danger bm-remove" title="Remove">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+
+    list.querySelectorAll('.bm-remove').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.closest('.bookmark-row').dataset.id;
+        saveBookmarks(loadBookmarks().filter(b => b.id !== id));
+        showToast('Removed from bookmarks');
+        renderBookmarksView();
+        renderGrid();
+        updateBookmarkCount();
+      });
+    });
+
+    renderPreview();
+  }
+
+  function renderPreview() {
+    const items = loadBookmarks();
+    const text = buildFormat(activeFmt, items);
+    document.getElementById('previewContent').textContent = text;
+    document.getElementById('charCount').textContent = `${text.length} chars`;
+    document.getElementById('preview-fmt-label').textContent = `preview · ${activeFmt} format`;
+  }
+
+  document.querySelectorAll('.format-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeFmt = btn.dataset.fmt;
+      document.querySelectorAll('.format-btn').forEach(b => b.classList.toggle('active', b === btn));
+      renderPreview();
+    });
+  });
+
+  document.getElementById('copyAll').addEventListener('click', () => {
+    const text = document.getElementById('previewContent').textContent;
+    if (!text || text.startsWith('No bookmarks')) { showToast('Nothing to copy'); return; }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(
+        () => showToast('Copied to clipboard'),
+        () => showToast('Copy failed — select & copy manually')
+      );
+    } else {
+      showToast('Copy not supported here');
+    }
+  });
+
+  document.getElementById('clearAll').addEventListener('click', () => {
+    if (loadBookmarks().length === 0) { showToast('Nothing to clear'); return; }
+    if (confirm('Clear all bookmarks?')) {
+      saveBookmarks([]);
+      showToast('Bookmarks cleared');
+      renderBookmarksView();
+      renderGrid();
+      updateBookmarkCount();
+    }
+  });
+
+  renderHeader();
+  renderStats();
+  renderFilters();
+  renderGrid();
+  updateBookmarkCount();
+
+})();
+</script>
+
+</body>
+</html>
